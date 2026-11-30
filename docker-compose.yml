@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: farm
+      POSTGRES_USER: farm
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U farm"]
+      interval: 5s
+    ports: ["5432:5432"]
+
+  hotspot-api:
+    build: ./apps/hotspot/apps/api
+    environment:
+      DATABASE_URL: postgres://farm:${DB_PASSWORD}@postgres:5432/farm
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports: ["8081:8081"]
+
+  ares:
+    build: ./apps/ares
+    environment:
+      DATABASE_URL: postgresql://farm:${DB_PASSWORD}@postgres:5432/farm
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports: ["8080:8080"]
+
+  hotspot-web:
+    build: ./apps/hotspot/apps/web
+    ports: ["5173:5173"]
+    depends_on: [hotspot-api]
+
+volumes:
+  pgdata:

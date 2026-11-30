@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+
+# environment / secrets
+.env
+.env.*
+!.env.example
+*.session
+*.pem
+*.key
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# build artifacts
+dist/
+build/
+coverage/
+
+# data
+pgdata/
+*.sqlite
+*.db
+
+# os / editor
+.DS_Store
+*.log
