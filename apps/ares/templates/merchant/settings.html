@@ -1,0 +1,250 @@
+{% extends "merchant/base.html" %}
+{% block content %}
+<style>
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;background:linear-gradient(90deg,#FF4B42 var(--fill,30%),rgba(255,255,255,.08) var(--fill,30%));outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #FF4B42;box-shadow:0 2px 10px rgba(0,0,0,.45);cursor:pointer;transition:transform .15s ease}
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.14)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #FF4B42;box-shadow:0 2px 10px rgba(0,0,0,.45);cursor:pointer}
+  .quad{background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:11.5px;transition:border-color .18s}
+  .quad.active{border-color:rgba(245,66,60,.45);background:var(--acc-soft)}
+  .timeline-node{position:relative;padding-left:22px}
+  .timeline-node::before{content:'';position:absolute;left:5px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px rgba(245,66,60,.6)}
+  .timeline-node::after{content:'';position:absolute;left:8px;top:16px;bottom:-10px;width:1px;background:rgba(255,255,255,.08)}
+  .timeline-node:last-child::after{display:none}
+</style>
+
+<div class="max-w-[780px] space-y-5">
+  <div>
+    <h2 class="text-xl font-semibold tracking-tight">Настройки AI-движка</h2>
+    <p class="text-[13px] text-[var(--mut)] mt-1">Управление математическими моделями принятия решений и интенсивностью касаний.</p>
+  </div>
+
+  <!-- Uplift Modeling -->
+  <div class="card p-6 relative overflow-hidden" id="cardUplift">
+    <div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(420px 180px at 85% -20%, rgba(216,30,21,.1), transparent 70%)"></div>
+    <div class="relative flex items-start justify-between gap-4">
+      <div class="flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-[var(--acc-soft)] border border-[rgba(245,66,60,.3)] grid place-items-center text-[var(--acc)] shrink-0">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h3 class="font-bold tracking-[-0.01em]">Uplift-моделирование (Causal ML)</h3>
+            <span class="badge !py-0.5 !text-[10.5px]">Holdout 15%</span>
+          </div>
+          <p class="text-[12.5px] text-[var(--mut)] mt-1 max-w-[480px] leading-relaxed">Движок рассчитывает персональный инкрементальный эффект (ITE) и воздействует исключительно на сегмент, который сконвертируется только благодаря касанию, исключая каннибализацию органики.</p>
+        </div>
+      </div>
+      <button id="tglUplift" class="tgl {% if settings.uplift_enabled %}on{% endif %}" role="switch" aria-checked="{% if settings.uplift_enabled %}true{% else %}false{% endif %}"></button>
+    </div>
+
+    <!-- Uplift Segmentation Schema -->
+    <div class="border-t border-[var(--line)] mt-5 pt-4">
+      <div class="lbl mb-2.5">Таргетирование по 4 квадрантам воронки</div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="quad">
+          <div class="text-[var(--mut)]">Органика</div>
+          <div class="font-medium text-[var(--txt)] mt-0.5">Депозит сами</div>
+          <div class="text-[10.5px] text-zinc-500 mt-1">Касания отключены</div>
+        </div>
+        <div class="quad active">
+          <div class="text-[var(--acc)] font-medium">Persuadables</div>
+          <div class="font-bold text-[var(--txt)] mt-0.5">Сомневающиеся</div>
+          <div class="text-[10.5px] text-[var(--acc)] mt-1">Фокус ARES (100%)</div>
+        </div>
+        <div class="quad">
+          <div class="text-[var(--mut)]">Sleeping Dogs</div>
+          <div class="font-medium text-[var(--txt)] mt-0.5">Риск отписки</div>
+          <div class="text-[10.5px] text-zinc-500 mt-1">Касания запрещены</div>
+        </div>
+        <div class="quad">
+          <div class="text-[var(--mut)]">Lost Causes</div>
+          <div class="font-medium text-[var(--txt)] mt-0.5">Холодный отказ</div>
+          <div class="text-[10.5px] text-zinc-500 mt-1">Экономия бюджета</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Armed Bandit -->
+  <div class="card p-6" id="cardBandit">
+    <div class="flex items-start justify-between gap-4">
+      <div class="flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-[var(--acc-soft)] border border-[rgba(245,66,60,.3)] grid place-items-center text-[var(--acc)] shrink-0">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h3 class="font-bold tracking-[-0.01em]">Multi-Armed Bandit (MAB)</h3>
+            <span class="badge !py-0.5 !text-[10.5px]">Thompson Sampling</span>
+          </div>
+          <p class="text-[12.5px] text-[var(--mut)] mt-1 max-w-[480px] leading-relaxed">Алгоритм байесовского поиска оптимума: непрерывно балансирует между эксплуатацией лучшего сценария (80% трафика) и исследованием новых связок/офферов (20% трафика).</p>
+        </div>
+      </div>
+      <button id="tglBandit" class="tgl {% if settings.bandit_enabled %}on{% endif %}" role="switch" aria-checked="{% if settings.bandit_enabled %}true{% else %}false{% endif %}"></button>
+    </div>
+  </div>
+
+  <!-- Cadence and Aggression Slider -->
+  <div class="card p-6">
+    <div class="flex items-start gap-3.5">
+      <div class="w-10 h-10 rounded-xl bg-[var(--acc-soft)] border border-[rgba(245,66,60,.3)] grid place-items-center text-[var(--acc)] shrink-0">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="14.5" cy="8" r="2.2"/><circle cx="8.5" cy="16" r="2.2"/></svg>
+      </div>
+      <div class="flex-1">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold tracking-[-0.01em]">Агрессивность дожима и каденция</h3>
+            <p class="text-[12px] text-[var(--mut)] mt-0.5">Определяет частоту напоминаний, паузы между контактами и лимит касаний.</p>
+          </div>
+          <span id="aggLabel" class="badge badge-acc">{{ 'Мягкий' if settings.aggression < 34 else ('Стандарт' if settings.aggression < 67 else 'Агрессивный') }}</span>
+        </div>
+
+        <div class="flex items-center gap-4 mt-5">
+          <input id="aggSlider" type="range" min="0" max="100" value="{{ settings.aggression }}" class="flex-1">
+          <span id="aggValue" class="mono text-base font-semibold w-10 text-right tabular-nums">{{ settings.aggression }}%</span>
+        </div>
+        <div class="flex justify-between text-[11px] text-[var(--mut)] mt-2 px-0.5">
+          <span>0% · Деликатный</span>
+          <span>50% · Баланс конверсии</span>
+          <span>100% · Максимальный пуш</span>
+        </div>
+
+        <!-- Dynamic Cadence Timeline Preview -->
+        <div class="mt-5 rounded-xl border border-[var(--line)] bg-[rgba(255,255,255,.015)] p-4">
+          <div class="flex items-center justify-between mb-3">
+            <span class="lbl">Динамический график цепочки для молчащего лида</span>
+            <span id="cadenceSummary" class="text-[11.5px] font-medium text-[var(--txt)] tabular-nums"></span>
+          </div>
+
+          <div class="space-y-3 pt-1 text-[12px]">
+            <div class="timeline-node">
+              <span class="font-medium text-[var(--txt)]">Касание 1 (t = 0 мин):</span>
+              <span class="text-[var(--mut)] ml-1.5" id="cadenceStep1">Персональный приветственный диалог сразу после брошенного шага.</span>
+            </div>
+            <div class="timeline-node">
+              <span class="font-medium text-[var(--txt)]" id="cadenceStep2Time">Касание 2 (+24 часа):</span>
+              <span class="text-[var(--mut)] ml-1.5" id="cadenceStep2">Снятие сомнений по платёжным методам и бонус на депозит.</span>
+            </div>
+            <div class="timeline-node">
+              <span class="font-medium text-[var(--txt)]" id="cadenceStep3Time">Касание 3 (+48 часов):</span>
+              <span class="text-[var(--mut)] ml-1.5" id="cadenceStep3">Финальный персональный оффер от персонального VIP-менеджера.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Guardrails -->
+        <div class="mt-4 pt-3 border-t border-[var(--line)] flex items-center justify-between text-[12px] text-[var(--mut)] flex-wrap gap-2">
+          <span class="flex items-center gap-1.5">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-[var(--ok)]"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Тихие часы (Quiet Hours): с 23:00 до 09:00 касания замораживаются
+          </span>
+          <span class="flex items-center gap-1.5">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-[var(--ok)]"><path d="M20 6 9 17l-5-5"/></svg>
+            Стоп-триггер при первом депозите
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Bar -->
+  <div class="flex items-center justify-between mt-6 gap-3 flex-wrap">
+    <p class="text-[12px] text-[var(--mut)] flex items-center gap-2">
+      <span id="dirtyDot" class="hidden w-1.5 h-1.5 rounded-full bg-[var(--acc)] dot-live"></span>
+      <span id="dirtyText">Параметры вступают в силу немедленно после сохранения.</span>
+    </p>
+    <button id="saveBtn" class="btn-acc px-6 py-2.5 text-sm min-w-[140px]">Сохранить</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const state = {
+  uplift_enabled: {% if settings.uplift_enabled %}true{% else %}false{% endif %},
+  bandit_enabled: {% if settings.bandit_enabled %}true{% else %}false{% endif %},
+  aggression: {{ settings.aggression }},
+};
+const initial = JSON.stringify(state);
+
+const names = {tglUplift: 'uplift_enabled', tglBandit: 'bandit_enabled'};
+for (const [id, key] of Object.entries(names)) {
+  const el = document.getElementById(id);
+  el.onclick = () => {
+    state[key] = !state[key];
+    el.classList.toggle('on', state[key]);
+    markDirty();
+  };
+}
+
+const slider = document.getElementById('aggSlider');
+const aggValue = document.getElementById('aggValue');
+const aggLabel = document.getElementById('aggLabel');
+const cadenceSummary = document.getElementById('cadenceSummary');
+const cadenceStep2Time = document.getElementById('cadenceStep2Time');
+const cadenceStep3Time = document.getElementById('cadenceStep3Time');
+
+function updateCadenceUI(v){
+  aggValue.textContent = v + '%';
+  slider.style.setProperty('--fill', v + '%');
+
+  if (v < 34) {
+    aggLabel.textContent = 'Мягкий';
+    aggLabel.className = 'badge';
+    cadenceSummary.textContent = 'До 2 касаний · Интервал 36–48ч';
+    cadenceStep2Time.textContent = 'Касание 2 (+36 часов):';
+    cadenceStep3Time.textContent = 'Касание 3 (+72 часа, опционально):';
+  } else if (v < 67) {
+    aggLabel.textContent = 'Стандарт';
+    aggLabel.className = 'badge badge-acc';
+    cadenceSummary.textContent = 'До 3 касаний · Интервал 18–24ч';
+    cadenceStep2Time.textContent = 'Касание 2 (+18 часов):';
+    cadenceStep3Time.textContent = 'Касание 3 (+42 часа):';
+  } else {
+    aggLabel.textContent = 'Агрессивный';
+    aggLabel.className = 'badge badge-red';
+    cadenceSummary.textContent = 'До 5 касаний · Интервал 6–12ч';
+    cadenceStep2Time.textContent = 'Касание 2 (+6 часов):';
+    cadenceStep3Time.textContent = 'Касание 3 (+18 часов):';
+  }
+}
+
+updateCadenceUI(state.aggression);
+
+slider.oninput = () => {
+  state.aggression = parseInt(slider.value, 10);
+  updateCadenceUI(state.aggression);
+  markDirty();
+};
+
+function markDirty(){
+  const dirty = JSON.stringify(state) !== initial;
+  document.getElementById('dirtyDot').classList.toggle('hidden', !dirty);
+  document.getElementById('dirtyText').textContent = dirty ? 'Есть несохранённые изменения' : 'Параметры вступают в силу немедленно после сохранения.';
+}
+
+document.getElementById('saveBtn').onclick = async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin mr-2" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span>Сохраняем';
+  try {
+    const resp = await fetch('/merchant/api/settings', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(state),
+    });
+    if (resp.ok) {
+      toast('Настройки движка сохранены');
+      document.getElementById('dirtyDot').classList.add('hidden');
+      document.getElementById('dirtyText').textContent = 'Параметры вступают в силу немедленно после сохранения.';
+      setTimeout(() => location.reload(), 500);
+    } else {
+      toast('Ошибка сохранения настроек');
+    }
+  } catch(_) {
+    toast('Ошибка соединения с сервером');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Сохранить';
+  }
+};
+</script>
+{% endblock %}

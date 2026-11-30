@@ -1,0 +1,91 @@
+import asyncio
+import sqlite3
+import os
+from dotenv import load_dotenv
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+load_dotenv("/root/tg-neuro-bot/.env")
+DATABASE_URL = os.getenv("DATABASE_URL")
+SQLITE_DB = "/root/tg-neuro-bot/data/funnel.db"
+TABLES = [
+    "users",
+    "dialogs",
+    "postback_events",
+    "bot_state",
+    "admin_sessions",
+    "audit_logs",
+    "processed_updates",
+]
+BOOLEAN_COLUMNS = {
+    "users": {
+        "blocked",
+        "manual_mode",
+    },
+}
+def convert_value(table, column, value):
+    if value is None:
+        return None
+    if column in BOOLEAN_COLUMNS.get(table, set()):
+        return bool(value)
+    return value
+async def main():
+    sqlite = sqlite3.connect(SQLITE_DB)
+    sqlite.row_factory = sqlite3.Row
+    engine = create_async_engine(
+        DATABASE_URL,
+        poolclass=None,
+    )
+    try:
+        async with engine.begin() as conn:
+            for table in TABLES:
+                print(f"\n=== {table} ===")
+                rows = sqlite.execute(
+                    f'SELECT * FROM "{table}"'
+                ).fetchall()
+                print(f"SQLite: {len(rows)} rows")
+                if not rows:
+                    print("Nothing to migrate")
+                    continue
+                columns = list(rows[0].keys())
+                quoted_columns = ", ".join(
+                    f'"{column}"'
+                    for column in columns
+                )
+                placeholders = ", ".join(
+                    f":p{i}"
+                    for i in range(len(columns))
+                )
+                query = text(
+                    f'''
+                    INSERT INTO "{table}" ({quoted_columns})
+                    VALUES ({placeholders})
+                    ON CONFLICT DO NOTHING
+                    '''
+                )
+                inserted = 0
+                for row in rows:
+                    data = dict(row)
+                    params = {
+                        f"p{i}": convert_value(
+                            table,
+                            column,
+                            data[column]
+                        )
+                        for i, column in enumerate(columns)
+                    }
+                    await conn.execute(query, params)
+                    inserted += 1
+                result = await conn.execute(
+                    text(f'SELECT COUNT(*) FROM "{table}"')
+                )
+                pg_count = result.scalar_one()
+                print(f"Processed: {inserted}")
+                print(f"PostgreSQL: {pg_count} rows")
+    finally:
+        sqlite.close()
+        await engine.dispose()
+    print("\n================================")
+    print("MIGRATION FINISHED")
+    print("================================")
+if __name__ == "__main__":
+    asyncio.run(main())

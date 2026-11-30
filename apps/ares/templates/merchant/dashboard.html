@@ -1,0 +1,471 @@
+{% extends "merchant/base.html" %}
+{% block content %}
+{% set onb_n = (1 if onb.leads else 0) + (1 if onb.webhook else 0) + (1 if onb.tg else 0) + (1 if onb.engine else 0) %}
+{% set onb_done = onb_n == 4 %}
+<div id="onbCard" class="card p-6 mb-5 {% if onb_done %}hidden{% endif %}">
+  <div class="flex items-start justify-between gap-4 flex-wrap">
+    <div>
+      <div class="lbl">Первые шаги</div>
+      <h2 class="font-semibold tracking-tight mt-1">Подключите конвейер за 4 шага</h2>
+      <p class="text-[12.5px] text-[var(--mut)] mt-1">Каждый шаг открывает нужную страницу. Чеклист исчезнет сам, когда всё будет готово.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="onbProgress" class="badge badge-acc">{{ onb_n }} из 4</span>
+      <button id="onbDismiss" class="icon-btn" title="Скрыть чеклист">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 mt-5">
+    <a href="/merchant/leads" class="flex items-center gap-3 rounded-xl border border-[var(--line)] hover:border-[var(--line-h)] hover:bg-[rgba(255,255,255,.03)] px-4 py-3 transition">
+      <span class="step-dot {% if onb.leads %}done{% endif %}">{% if onb.leads %}✓{% else %}1{% endif %}</span>
+      <div class="flex-1 min-w-0">
+        <div class="text-[13.5px] font-medium {% if onb.leads %}text-[var(--mut)]{% endif %}">База лидов</div>
+        <div class="text-[12px] text-[var(--mut)]">{% if onb.leads %}Загружена — можно расширять{% else %}Импорт CSV или приём постбэков{% endif %}</div>
+      </div>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-[var(--mut)]"><path d="M9 6l6 6-6 6"/></svg>
+    </a>
+    <a href="/merchant/integrations" class="flex items-center gap-3 rounded-xl border border-[var(--line)] hover:border-[var(--line-h)] hover:bg-[rgba(255,255,255,.03)] px-4 py-3 transition">
+      <span class="step-dot {% if onb.webhook %}done{% endif %}">{% if onb.webhook %}✓{% else %}2{% endif %}</span>
+      <div class="flex-1 min-w-0">
+        <div class="text-[13.5px] font-medium {% if onb.webhook %}text-[var(--mut)]{% endif %}">Вебхук в CRM</div>
+        <div class="text-[12px] text-[var(--mut)]">{% if onb.webhook %}Настроен{% else %}Куда ARES присылает события воронки{% endif %}</div>
+      </div>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-[var(--mut)]"><path d="M9 6l6 6-6 6"/></svg>
+    </a>
+    <a href="/merchant/integrations" class="flex items-center gap-3 rounded-xl border border-[var(--line)] hover:border-[var(--line-h)] hover:bg-[rgba(255,255,255,.03)] px-4 py-3 transition">
+      <span class="step-dot {% if onb.tg %}done{% endif %}">{% if onb.tg %}✓{% else %}3{% endif %}</span>
+      <div class="flex-1 min-w-0">
+        <div class="text-[13.5px] font-medium {% if onb.tg %}text-[var(--mut)]{% endif %}">Telegram-канал</div>
+        <div class="text-[12px] text-[var(--mut)]">{% if onb.tg %}Привязан{% else %}Бот @BotFather или реальный аккаунт{% endif %}</div>
+      </div>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-[var(--mut)]"><path d="M9 6l6 6-6 6"/></svg>
+    </a>
+    <a href="/merchant/settings" class="flex items-center gap-3 rounded-xl border border-[var(--line)] hover:border-[var(--line-h)] hover:bg-[rgba(255,255,255,.03)] px-4 py-3 transition">
+      <span class="step-dot {% if onb.engine %}done{% endif %}">{% if onb.engine %}✓{% else %}4{% endif %}</span>
+      <div class="flex-1 min-w-0">
+        <div class="text-[13.5px] font-medium {% if onb.engine %}text-[var(--mut)]{% endif %}">Движок</div>
+        <div class="text-[12px] text-[var(--mut)]">{% if onb.engine %}Uplift / Bandit активны{% else %}Включите uplift или bandit{% endif %}</div>
+      </div>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-[var(--mut)]"><path d="M9 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+</div>
+
+{% set t_l = chart.leads[-1] if chart.leads else 0 %}
+{% set y_l = chart.leads[-2] if chart.leads|length > 1 else 0 %}
+{% set t_d = chart.deps[-1] if chart.deps else 0 %}
+{% set y_d = chart.deps[-2] if chart.deps|length > 1 else 0 %}
+<div class="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-5">
+  <div class="card p-7 relative overflow-hidden">
+    <div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(720px 260px at 30% 115%, rgba(216,30,21,.14), transparent 70%)"></div>
+    <div class="relative">
+      <div class="flex items-center justify-between">
+        <div class="lbl">Баланс услуги</div>
+        <span class="badge"><span class="w-1.5 h-1.5 rounded-full bg-[var(--ok)] dot-live"></span>Кабинет активен</span>
+      </div>
+      <div class="balance-hero mt-5">{{ balance_str }}</div>
+      <div class="flex items-center gap-2 mt-2 text-[13px] text-[var(--mut)]">
+        Предоплата за работу движка <span class="badge !py-0.5">USD</span> <span>· оборот за сегодня: {{ revenue_str }}</span>
+      </div>
+      <div class="mt-5">
+        <span class="lbl">Лиды · 14 дней</span>
+        <svg id="sparkWrap" class="hidden mt-1 w-full" height="42" viewBox="0 0 280 42" preserveAspectRatio="none">
+          <polyline id="sparkFill" fill="rgba(245,66,60,.09)" stroke="none"/>
+          <polyline id="sparkLine" fill="none" stroke="rgba(245,66,60,.85)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="flex flex-wrap gap-2.5 mt-6">
+        <button onclick="openBilling()" class="btn-acc px-5 py-2.5 text-sm flex items-center gap-2">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Пополнить
+        </button>
+        <a href="/merchant/integrations" class="btn-ghost px-5 py-2.5 text-sm flex items-center gap-2">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 7V4a1.5 1.5 0 0 1 3 0v3"/><path d="M15 7V4a1.5 1.5 0 0 1 3 0v3"/><path d="M7 7h11v4a5.5 5.5 0 0 1-5.5 5.5h-.5L7 12Z"/></svg>
+          Интеграции
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-4 content-start">
+    <div class="card card-hover p-4 relative overflow-hidden" style="background:linear-gradient(180deg,rgba(245,66,60,.14),rgba(245,66,60,.04)),linear-gradient(180deg,var(--card2),var(--card));border-color:rgba(245,66,60,.38)">
+      <div class="absolute inset-x-0 bottom-0 h-px" style="background:linear-gradient(90deg,transparent,rgba(245,66,60,.5),transparent)"></div>
+      <div class="lbl !text-[rgba(245,66,60,.95)]">Депозиты сегодня</div>
+      <div class="stat-num mt-2 text-[28px] font-bold text-[var(--acc)]">{{ dep_today }}</div>
+      <div class="mt-1 text-[11px]">{% if t_d > y_d %}<span class="text-[var(--ok)] font-medium">+{{ t_d - y_d }} за сутки</span>{% elif t_d < y_d %}<span class="text-[var(--mut)]">−{{ y_d - t_d }} за сутки</span>{% else %}<span class="text-[var(--mut)]">как вчера</span>{% endif %}</div>
+    </div>
+    <div class="card card-hover p-4">
+      <div class="lbl">Лиды сегодня</div>
+      <div class="stat-num mt-2">{{ leads_today }}</div>
+      <div class="mt-1 text-[11px] text-[var(--mut)]">вчера {{ y_l }}</div>
+    </div>
+    <div class="card card-hover p-4">
+      <div class="lbl">CR сегодня</div>
+      <div class="stat-num mt-2">{{ conv_today }}</div>
+      <div class="mt-1 text-[11px] text-[var(--mut)]">лиды {{ t_l }} · деп {{ t_d }}</div>
+    </div>
+    <div class="card card-hover p-4">
+      <div class="lbl">Выручка всего</div>
+      <div class="stat-num mt-2">{{ revenue_str }}</div>
+      <div class="mt-1 text-[11px] text-[var(--mut)]">за всё время</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-5 mt-5">
+  <div class="card p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="font-semibold tracking-tight">Динамика · 14 дней</h2>
+      <span class="text-[12px] text-[var(--mut)]">лиды / депозиты / CR</span>
+    </div>
+    {% if gate_total == 0 %}
+    <div class="h-[280px] grid place-items-center text-center px-6">
+      <div>
+        <div class="w-11 h-11 rounded-xl bg-[var(--acc-soft)] border border-[rgba(245,66,60,.3)] grid place-items-center text-[var(--acc)] mx-auto">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+        </div>
+        <p class="text-[13.5px] mt-3.5">Здесь появится график лидов и депозитов</p>
+        <p class="text-[12.5px] text-[var(--mut)] mt-1">Как только в базе появятся первые лиды.</p>
+        <a href="/merchant/leads" class="btn-ghost px-4 py-2 text-[13px] mt-4 inline-flex items-center gap-2">
+          Загрузить базу
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </div>
+    {% else %}
+    <div class="h-[280px]"><canvas id="mainChart"></canvas></div>
+    {% endif %}
+  </div>
+
+  <div class="space-y-5">
+    <div class="card p-6">
+      <div class="flex items-center justify-between">
+        <div class="lbl">Воронка лидов</div>
+        <a href="/merchant/leads" class="text-[12px] text-[var(--acc)] hover:underline">Все →</a>
+      </div>
+      {% if gate_total %}
+      <div class="mt-4 space-y-3">
+        {% set labels = [('new','Новые','bg-zinc-400'),('visited','Визиты','bg-amber-400'),('registered','Регистрации','bg-sky-400'),('deposited','Депозиты','bg-[#FF4B42]'),('rejected','Отказы','bg-rose-950')] %}
+        {% for key, name, clr in labels %}
+        {% set cnt = stages.get(key, 0) %}
+        {% set pct = (cnt * 100 // gate_total) if gate_total else 0 %}
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[12.5px]">
+            <span class="text-[var(--mut)] flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full {{ clr }}"></span>
+              {{ name }}
+            </span>
+            <div class="flex items-center gap-2">
+              <span class="font-medium tabular-nums">{{ cnt }}</span>
+              <span class="text-[11px] text-[var(--mut)] tabular-nums w-8 text-right">{{ pct }}%</span>
+            </div>
+          </div>
+          <div class="h-1 rounded-full bg-[rgba(255,255,255,.05)] overflow-hidden">
+            <div class="h-full rounded-full {{ clr }} transition-all duration-300" style="width: {{ pct }}%"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if top_tags %}
+      <div class="border-t border-[var(--line)] mt-4 pt-4">
+        <div class="lbl mb-2.5">Теги в работе</div>
+        <div class="flex flex-wrap gap-1.5">
+          {% for tag, count in top_tags %}
+          <span class="badge badge-acc">{{ tag }} × {{ count }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% else %}
+      <p class="text-[13px] text-[var(--mut)] mt-4">Лидов пока нет. Загрузите базу в разделе «База лидов».</p>
+      {% endif %}
+    </div>
+
+    <div class="card p-6">
+      <div class="lbl mb-3">Прогресс базы до uplift-гейта</div>
+      <div class="flex items-baseline gap-1.5">
+        <span class="stat-num mono !text-[24px] font-semibold">{{ gate_total }}</span>
+        <span class="text-[var(--mut)]">/ 500 лидов</span>
+      </div>
+      <div class="h-2 rounded-full bg-[rgba(255,255,255,.06)] mt-4 overflow-hidden">
+        <div class="h-full rounded-full bg-gradient-to-r from-[#FF4B42] to-[#D81E15] transition-all" style="width: {{ [gate_total * 100 // 500, 100] | min }}%"></div>
+      </div>
+      <p class="text-[12px] text-[var(--mut)] mt-3">После 500 лидов движок оценит uplift и предложит активацию касаний.</p>
+    </div>
+  </div>
+</div>
+
+<div class="card p-6 mt-5">
+  <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center gap-2.5">
+      <div class="lbl">Последние операции</div>
+      {% if transactions %}
+      <span class="badge !py-0.5 !text-[11px]">{{ transactions | length }}</span>
+      {% endif %}
+    </div>
+    <button onclick="openBilling()" class="text-[12px] text-[var(--acc)] hover:underline inline-flex items-center gap-1">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      Пополнить
+    </button>
+  </div>
+  {% if transactions %}
+  <div class="overflow-x-auto -mx-2 px-2">
+    <table class="w-full text-left">
+      <thead>
+        <tr>
+          <th>Тип и ID</th>
+          <th>Назначение</th>
+          <th>Дата</th>
+          <th>Статус</th>
+          <th class="text-right">Сумма</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in transactions %}
+        <tr class="hover:bg-[rgba(255,255,255,.02)] transition-colors">
+          <td class="py-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-7 h-7 rounded-lg bg-[rgba(63,191,111,.1)] border border-[rgba(63,191,111,.25)] grid place-items-center text-[var(--ok)] shrink-0">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+              </div>
+              <div>
+                <div class="font-medium text-[13px] text-[var(--txt)]">{{ 'Пополнение баланса' if t.type == 'deposit' else t.type }}</div>
+                <div class="mono text-[10.5px] text-[var(--mut)]">#TX-{{ t.id }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="text-[12.5px] text-[var(--mut)] py-3">{{ t.comment or 'кабинет мерчанта' }}</td>
+          <td class="mono text-[12px] text-[var(--mut)] py-3">{{ t.date }}</td>
+          <td class="py-3">
+            <span class="badge badge-ok !text-[11px] !py-0.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--ok)]"></span>
+              {{ 'Зачислено' if t.status == 'completed' else t.status }}
+            </span>
+          </td>
+          <td class="text-right py-3">
+            <span class="mono font-semibold text-[13.5px] text-[var(--ok)]">+{{ t.amount }}</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="py-10 px-4 text-center rounded-xl border border-dashed border-[var(--line)] bg-[rgba(255,255,255,.01)]">
+    <div class="w-12 h-12 rounded-2xl bg-[rgba(255,255,255,.03)] border border-[var(--line)] grid place-items-center text-[var(--mut)] mx-auto mb-3.5">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h2M11 15h4"/></svg>
+    </div>
+    <div class="font-medium text-[14px] text-[var(--txt)]">История операций пуста</div>
+    <p class="text-[12.5px] text-[var(--mut)] mt-1 max-w-md mx-auto">Все пополнения баланса услуги и списания за работу движка ARES будут фиксироваться здесь в реальном времени.</p>
+    <button onclick="openBilling()" class="btn-ghost px-4 py-2 text-[12.5px] mt-4 inline-flex items-center gap-2">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      Пополнить баланс
+    </button>
+  </div>
+  {% endif %}
+</div>
+
+<div class="mt-8 text-center">
+  <button id="onbRestore" class="hidden mx-auto text-[12px] text-[var(--mut)] hover:text-[var(--txt)] transition-colors inline-flex items-center gap-1.5">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7" transform="rotate(180 12 12)"/></svg>
+    Показать чеклист первых шагов
+  </button>
+</div>
+
+<dialog id="billingModal" class="p-0 overflow-hidden rounded-2xl">
+  <div class="p-6">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h3 class="font-semibold tracking-tight text-lg">Пополнение баланса</h3>
+        <p class="text-[12.5px] text-[var(--mut)] mt-0.5">Предоплата за оптимизацию воронки и работу AI-моделей.</p>
+      </div>
+      <button onclick="document.getElementById('billingModal').close()" class="icon-btn -mr-1 -mt-1" title="Закрыть">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="mt-5 space-y-4">
+      <div>
+        <label class="field-label mb-1.5 block">Быстрый выбор суммы</label>
+        <div class="grid grid-cols-4 gap-2" id="presetChips">
+          <button type="button" class="btn-ghost py-2 text-[12.5px] font-medium transition hover:border-[var(--line-h)]" data-val="100">$100</button>
+          <button type="button" class="btn-ghost py-2 text-[12.5px] font-medium transition hover:border-[var(--line-h)]" data-val="250">$250</button>
+          <button type="button" class="btn-ghost py-2 text-[12.5px] font-medium transition hover:border-[var(--line-h)]" data-val="500">$500</button>
+          <button type="button" class="btn-ghost py-2 text-[12.5px] font-medium transition hover:border-[var(--line-h)]" data-val="1000">$1,000</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="billingAmount">Сумма пополнения, USD</label>
+        <div class="relative">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--mut)] font-mono text-sm pointer-events-none">$</span>
+          <input id="billingAmount" type="number" min="1" step="0.01" placeholder="250.00" inputmode="decimal" class="!pl-8 !text-[15px] !font-medium">
+        </div>
+        <div class="flex items-center justify-between text-[11.5px] text-[var(--mut)] mt-1">
+          <span>Тестовый режим: зачисление мгновенно</span>
+          <span>Мин. $10</span>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-[var(--line)] bg-[rgba(255,255,255,.02)] p-3 flex items-center justify-between text-[12px]">
+        <span class="text-[var(--mut)]">Метод расчёта</span>
+        <span class="font-medium text-[var(--txt)] flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-[var(--ok)]"></span>
+          USD · Тестовый инвойс
+        </span>
+      </div>
+    </div>
+
+    <div class="flex gap-2.5 mt-6">
+      <button onclick="document.getElementById('billingModal').close()" class="btn-ghost flex-1 py-2.5 text-sm">Отмена</button>
+      <button id="billingSubmit" class="btn-acc flex-1 py-2.5 text-sm">Подтвердить</button>
+    </div>
+  </div>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+const onbCard = document.getElementById('onbCard');
+const onbRestore = document.getElementById('onbRestore');
+if (onbCard && localStorage.getItem('ares_onb_hidden') === '1') {
+  onbCard.classList.add('hidden');
+  if (onbRestore) onbRestore.classList.remove('hidden');
+}
+if (onbRestore) onbRestore.onclick = () => {
+  onbCard.classList.remove('hidden');
+  onbRestore.classList.add('hidden');
+  localStorage.removeItem('ares_onb_hidden');
+  onbCard.classList.remove('pagein');
+  void onbCard.offsetWidth;
+  onbCard.classList.add('pagein');
+};
+const onbDismiss = document.getElementById('onbDismiss');
+if (onbDismiss) onbDismiss.onclick = () => {
+  onbCard.classList.add('hidden');
+  if (onbRestore) onbRestore.classList.remove('hidden');
+  localStorage.setItem('ares_onb_hidden', '1');
+  toast('Чеклист скрыт — верните его в один клик внизу страницы');
+};
+
+const CHART_DATA = {{ chart | tojson }};
+
+(function sparkline(){
+  const leads = CHART_DATA.leads || [];
+  const wrap = document.getElementById('sparkWrap');
+  if (!wrap || leads.length < 2 || !leads.some(v => v > 0)) return;
+  const mx = Math.max(...leads, 1), N = leads.length, W = 280;
+  const pts = leads.map((v, i) => [(i / (N - 1)) * W, 37 - (v / mx) * 29]);
+  const line = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  document.getElementById('sparkLine').setAttribute('points', line);
+  document.getElementById('sparkFill').setAttribute('points', '0,42 ' + line + ' ' + W + ',42');
+  wrap.classList.remove('hidden');
+})();
+
+const chartEl = document.getElementById('mainChart');
+if (chartEl) {
+  const depFill = (ctx) => {
+    const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 260);
+    g.addColorStop(0, 'rgba(255,75,66,.9)');
+    g.addColorStop(1, 'rgba(216,30,21,.72)');
+    return g;
+  };
+  new Chart(chartEl, {
+    data: {
+      labels: CHART_DATA.labels,
+      datasets: [
+        {type: 'bar', label: 'Лиды', data: CHART_DATA.leads, backgroundColor: 'rgba(255,255,255,.13)',
+         borderRadius: 6, barPercentage: .62, categoryPercentage: .62, order: 3},
+        {type: 'bar', label: 'Депозиты', data: CHART_DATA.deps, backgroundColor: depFill,
+         borderRadius: 6, barPercentage: .62, categoryPercentage: .62, order: 2},
+        {type: 'line', label: 'CR, %', data: CHART_DATA.cr, yAxisID: 'y2',
+         borderColor: '#F5423C', borderWidth: 2, tension: .4, pointRadius: 0, order: 1},
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: {mode: 'index', intersect: false},
+      plugins: {
+        legend: {labels: {color: '#8C8078', boxWidth: 8, boxHeight: 8, useBorderRadius: true, borderRadius: 2, font: {size: 11}, padding: 14}},
+        tooltip: {
+          backgroundColor: '#1D1815', borderColor: 'rgba(255,255,255,.1)', borderWidth: 1,
+          cornerRadius: 12, padding: 10, boxWidth: 8, boxHeight: 8, boxPadding: 4,
+          titleFont: {size: 11.5, weight: '600'}, bodyFont: {size: 11.5},
+          titleColor: '#F4EFEB', bodyColor: '#B7ACA4',
+        },
+      },
+      scales: {
+        x: {ticks: {color: '#8C8078', font: {size: 10.5}, maxTicksLimit: 7, maxRotation: 0}, grid: {display: false}, border: {display: false}},
+        y: {beginAtZero: true, ticks: {color: '#8C8078', font: {size: 10.5}, maxTicksLimit: 5, padding: 6}, grid: {color: 'rgba(255,255,255,.05)'}, border: {display: false}},
+        y2: {position: 'right', beginAtZero: true, suggestedMax: 100, grid: {display: false}, border: {display: false},
+             ticks: {color: 'rgba(245,66,60,.8)', font: {size: 10.5}, maxTicksLimit: 5, callback: (v) => v + '%'}},
+      },
+    },
+  });
+}
+
+function openBilling(){
+  const amt = document.getElementById('billingAmount');
+  amt.value = '';
+  document.querySelectorAll('#presetChips button').forEach(b => {
+    b.classList.remove('!border-[var(--acc)]', '!bg-[var(--acc-soft)]', '!text-[var(--acc)]');
+  });
+  const m = document.getElementById('billingModal');
+  m.showModal();
+}
+
+const bModal = document.getElementById('billingModal');
+if (bModal) {
+  bModal.addEventListener('click', (e) => {
+    if (e.target === bModal) bModal.close();
+  });
+}
+
+document.querySelectorAll('#presetChips button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#presetChips button').forEach(b => {
+      b.classList.remove('!border-[var(--acc)]', '!bg-[var(--acc-soft)]', '!text-[var(--acc)]');
+    });
+    btn.classList.add('!border-[var(--acc)]', '!bg-[var(--acc-soft)]', '!text-[var(--acc)]');
+    document.getElementById('billingAmount').value = btn.dataset.val;
+  };
+});
+
+document.getElementById('billingAmount').addEventListener('input', (e) => {
+  const v = e.target.value;
+  document.querySelectorAll('#presetChips button').forEach(b => {
+    b.classList.toggle('!border-[var(--acc)]', b.dataset.val === v);
+    b.classList.toggle('!bg-[var(--acc-soft)]', b.dataset.val === v);
+    b.classList.toggle('!text-[var(--acc)]', b.dataset.val === v);
+  });
+});
+
+document.getElementById('billingSubmit').onclick = async () => {
+  const amount = parseFloat(document.getElementById('billingAmount').value);
+  if (!(amount > 0)) { toast('Введите сумму пополнения'); return; }
+  const btn = document.getElementById('billingSubmit');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Обработка...';
+  try {
+    const resp = await fetch('/merchant/api/billing', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({type: 'deposit', amount}),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok) {
+      document.getElementById('billingModal').close();
+      toast('Баланс успешно пополнен');
+      setTimeout(() => location.reload(), 600);
+    } else {
+      toast(data.detail || 'Ошибка проведения операции');
+    }
+  } catch(err) {
+    toast('Ошибка связи с сервером');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Подтвердить';
+  }
+};
+</script>
+{% endblock %}

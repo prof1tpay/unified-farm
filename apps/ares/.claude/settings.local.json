@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(awk '/<script/{f=1} f{c++} /<\\\\/script>/{f=0} END{print c\" lines inside <script> blocks\"}' templates/panel.html)",
+      "Bash(python3 *)"
+    ]
+  }
+}

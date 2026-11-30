@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ARES · {{ page_title | default("Личный кабинет") }}</title>
+  <meta name="theme-color" content="#0A0908">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FF4B42'/%3E%3Cstop offset='1' stop-color='%23D81E15'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='45' font-family='Arial,sans-serif' font-size='36' font-weight='bold' fill='%23fff' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0A0908; --card:#141110; --card2:#181412; --line:rgba(255,255,255,.07);
+      --line-h:rgba(255,255,255,.16); --txt:#F4EFEB; --mut:#8C8078;
+      --acc:#F5423C; --acc-soft:rgba(245,66,60,.12); --ok:#3FBF6F;
+    }
+    html{color-scheme:dark}
+    body{background:var(--bg);color:var(--txt);font-family:Manrope,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-size:14px;font-variant-numeric:tabular-nums}
+    ::selection{background:rgba(245,66,60,.35)}
+    .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;transition:border-color .22s ease,transform .22s ease}
+    .card-hover:hover{border-color:var(--line-h);transform:translateY(-2px)}
+    .btn-acc{background:linear-gradient(135deg,#FF4B42,#D81E15);color:#fff;border-radius:12px;font-weight:500;transition:filter .2s,transform .15s}
+    .btn-acc:hover{filter:brightness(1.09);transform:translateY(-1px)}
+    .btn-acc:active{transform:translateY(0)}
+    .btn-acc:disabled{opacity:.55;cursor:not-allowed;transform:none}
+    .btn-ghost{border:1px solid var(--line);border-radius:12px;color:var(--txt);transition:border-color .2s,background .2s}
+    .btn-ghost:hover{border-color:var(--line-h);background:rgba(255,255,255,.04)}
+    .btn-danger{border:1px solid rgba(245,66,60,.4);border-radius:12px;color:#F26A5F;transition:.2s}
+    .btn-danger:hover{background:rgba(245,66,60,.08);border-color:rgba(245,66,60,.6)}
+    .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:500}
+    .field{display:flex;flex-direction:column;gap:6px}
+    .field-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:500}
+    .field input,.field select{height:42px;padding:0 14px;background:#0C0A09;border:1px solid var(--line);border-radius:10px;color:var(--txt);outline:none;transition:border-color .18s,box-shadow .18s;font-size:13.5px;width:100%}
+    .field input:hover{border-color:var(--line-h)}
+    .field input:focus,.field select:focus{border-color:rgba(245,66,60,.6);box-shadow:0 0 0 3px rgba(245,66,60,.14)}
+    .field input::placeholder{color:#544B45}
+    .field input:disabled{opacity:.5;cursor:not-allowed}
+    .field .hint{font-size:11.5px;color:var(--mut);line-height:1.45}
+    .field.error input{border-color:rgba(245,66,60,.75);box-shadow:0 0 0 3px rgba(245,66,60,.12)}
+    .field .err{font-size:11.5px;color:#F26A5F;display:none}
+    .field.error .err{display:block}
+    .input-wrap{position:relative}
+    .input-wrap input{width:100%;padding-right:42px}
+    .input-eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--mut);cursor:pointer;background:transparent;border:none;transition:color .18s}
+    .input-eye:hover{color:var(--txt)}
+    input[type=range]{accent-color:var(--acc);padding:0;border:none;background:transparent}
+    .nav-item{position:relative;display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:12px;font-size:13.5px;color:var(--mut);transition:color .18s,background .18s,border-color .18s;border:1px solid transparent}
+    .nav-item:hover{color:var(--txt);background:rgba(255,255,255,.03)}
+    .nav-active{color:var(--acc);background:rgba(245,66,60,.09);border-color:rgba(245,66,60,.28)}
+    .nav-active::before{content:'';position:absolute;left:-1px;top:50%;transform:translateY(-50%);width:3px;height:18px;border-radius:3px;background:linear-gradient(180deg,#FF4B42,#D81E15)}
+    .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:500;border:1px solid var(--line);color:var(--mut)}
+    .badge-ok{color:var(--ok);border-color:rgba(63,191,111,.35);background:rgba(63,191,111,.08)}
+    .badge-acc{color:var(--acc);border-color:rgba(245,66,60,.4);background:var(--acc-soft)}
+    .badge-red{color:#F26A5F;border-color:rgba(245,66,60,.45);background:rgba(245,66,60,.1)}
+    .tgl{position:relative;width:44px;height:26px;border-radius:999px;background:#2A2320;border:1px solid var(--line);cursor:pointer;transition:background .25s,border-color .25s;flex-shrink:0}
+    .tgl::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#CFC7C1;transition:left .25s,background .25s}
+    .tgl.on{background:linear-gradient(135deg,#FF4B42,#D81E15);border-color:transparent}
+    .tgl.on::after{left:20px;background:#fff}
+    .seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.02)}
+    .seg-item{padding:6px 14px;border-radius:999px;font-size:12.5px;color:var(--mut);cursor:pointer;transition:.18s;border:1px solid transparent}
+    .seg-item:hover{color:var(--txt)}
+    .seg-item.on{color:var(--acc);border-color:rgba(245,66,60,.45);background:var(--acc-soft)}
+    table{border-collapse:separate;border-spacing:0}
+    th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:500;text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}
+    td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.04);font-size:13.5px}
+    tbody tr{transition:background .15s}
+    tbody tr:hover{background:rgba(255,255,255,.025)}
+    dialog::backdrop{background:rgba(5,4,3,.65);backdrop-filter:blur(4px)}
+    dialog{background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:24px;color:var(--txt);width:min(92vw,420px)}
+    dialog[open]{animation:pop .18s ease}
+    @keyframes pop{from{opacity:0;transform:scale(.97) translateY(6px)}to{opacity:1;transform:none}}
+    .toast{position:fixed;bottom:24px;right:24px;z-index:70;background:#1D1815;border:1px solid var(--line);border-left:2px solid var(--acc);color:var(--txt);padding:13px 18px 16px;border-radius:14px;font-size:13.5px;box-shadow:0 16px 40px rgba(0,0,0,.55);opacity:0;transform:translateY(12px) scale(.98);transition:opacity .22s ease,transform .3s cubic-bezier(.2,.7,.3,1);pointer-events:none;max-width:min(90vw,420px);overflow:hidden}
+    .toast.show{opacity:1;transform:none}
+    .toast-bar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:linear-gradient(90deg,#FF4B42,#D81E15);transform-origin:left;transform:scaleX(0)}
+    .pagein{animation:pagein .3s cubic-bezier(.2,.7,.3,1)}
+    @keyframes pagein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    @media (prefers-reduced-motion:reduce){.pagein{animation:none}}
+    .navprog{position:fixed;top:0;left:0;height:2px;width:0;z-index:80;background:linear-gradient(90deg,#FF4B42,#D81E15);box-shadow:0 0 12px rgba(245,66,60,.55);opacity:0;pointer-events:none;transition:opacity .2s}
+    .navprog.on{opacity:1}
+    .stat-num{font-size:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .balance-hero{font-size:72px;line-height:1;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+    @media (max-width:1024px){.balance-hero{font-size:52px}}
+    @media (max-width:480px){.balance-hero{font-size:40px}.stat-num{font-size:20px}.card{border-radius:16px}}
+    .icon-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--mut);border:1px solid var(--line);transition:.2s;cursor:pointer;background:transparent}
+    .icon-btn:hover{color:var(--txt);border-color:var(--line-h);background:rgba(255,255,255,.04)}
+    a{color:inherit}
+    .searchbox{position:relative;display:flex;align-items:center}
+    .searchbox svg.sb-ico{position:absolute;left:11px;pointer-events:none;color:var(--mut);transition:color .18s}
+    .searchbox:focus-within svg.sb-ico{color:var(--acc)}
+    .searchbox input{height:36px;width:100%;padding:0 34px 0 34px;background:#0C0A09;border:1px solid var(--line);border-radius:10px;color:var(--txt);outline:none;font-size:13px;transition:border-color .18s,box-shadow .18s;font-variant-numeric:tabular-nums}
+    .searchbox input:hover{border-color:var(--line-h)}
+    .searchbox input:focus{border-color:rgba(245,66,60,.6);box-shadow:0 0 0 3px rgba(245,66,60,.14)}
+    .searchbox input::placeholder{color:#544B45}
+    .searchbox .sb-clear{position:absolute;right:6px;width:24px;height:24px;border-radius:7px;display:none;place-items:center;color:var(--mut);background:transparent;border:none;cursor:pointer;transition:color .18s,background .18s}
+    .searchbox .sb-clear:hover{color:var(--txt);background:rgba(255,255,255,.05)}
+    .searchbox.has-value .sb-clear{display:grid}
+    .sb-kbd{position:absolute;right:9px;display:grid;place-items:center;font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:1;color:var(--mut);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:5px;padding:3px 6px;pointer-events:none;transition:opacity .15s}
+    .searchbox.has-value .sb-kbd,.searchbox:focus-within .sb-kbd{opacity:0}
+    .brandmark{display:flex;align-items:center;gap:2.5px;border-radius:10px;transition:filter .2s,transform .15s;cursor:pointer}
+    .brandmark:hover{filter:brightness(1.12)}
+    .brandmark:active{transform:scale(.97)}
+    .step-dot{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:10.5px;color:var(--mut);flex-shrink:0;transition:.2s}
+    .step-dot.done{border-color:rgba(245,66,60,.5);color:var(--acc);background:var(--acc-soft)}
+    code,.mono{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+    .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;display:inline-block;animation:rot .7s linear infinite;vertical-align:-2px}
+    @keyframes rot{to{transform:rotate(360deg)}}
+    .stat-num,.balance-hero{font-variant-numeric:tabular-nums}
+    ::-webkit-scrollbar{width:10px;height:10px}
+    ::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.09);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+    ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.18);border:2px solid transparent;background-clip:padding-box}
+    :focus-visible{outline:2px solid rgba(245,66,60,.65);outline-offset:2px}
+    body::after{content:'';position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.05;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}}
+    @keyframes pulse-dot{0%,100%{box-shadow:0 0 0 0 rgba(63,191,111,.45)}50%{box-shadow:0 0 0 4px rgba(63,191,111,0)}}
+    .dot-live{animation:pulse-dot 2.4s ease-in-out infinite}
+  </style>
+</head>
+<body>
+{% if merchant %}
+<div class="flex min-h-screen">
+  <aside class="hidden lg:flex w-[246px] shrink-0 flex-col border-r border-[var(--line)] px-4 py-5 sticky top-0 h-screen overflow-y-auto">
+    <div class="flex items-center gap-2.5 px-2 pb-5">
+      <a href="/merchant" class="brandmark" title="На дашборд" aria-label="ARES — на дашборд">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#FF4B42] to-[#D81E15] grid place-items-center font-bold text-[15px] text-white">A</div>
+        <span class="font-semibold tracking-tight text-[15px]">ARES</span>
+      </a>
+    </div>
+    <div class="lbl px-3 pb-1.5 pt-2">Главная</div>
+    <a href="/merchant" class="nav-item {% if active == 'dashboard' %}nav-active{% endif %}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+      Дашборд
+    </a>
+    <div class="lbl px-3 pb-1.5 pt-4">Трафик</div>
+    <a href="/merchant/leads" class="nav-item {% if active == 'leads' %}nav-active{% endif %}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 2.9-4.5 5.5-4.5S13.7 16 14.5 19"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.3.2 3.9 1.5 4.5 3.9"/></svg>
+      База лидов
+    </a>
+    <a href="/merchant/integrations" class="nav-item {% if active == 'integrations' %}nav-active{% endif %}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 7V4a1.5 1.5 0 0 1 3 0v3"/><path d="M15 7V4a1.5 1.5 0 0 1 3 0v3"/><path d="M7 7h11v4a5.5 5.5 0 0 1-5.5 5.5h-.5L7 12Z"/><path d="M7 9H5a2 2 0 0 0 0 4h2"/></svg>
+      Интеграции
+    </a>
+    <div class="lbl px-3 pb-1.5 pt-4">Движок</div>
+    <a href="/merchant/settings" class="nav-item {% if active == 'settings' %}nav-active{% endif %}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2.2"/><circle cx="7" cy="16" r="2.2"/></svg>
+      Uplift / Bandit
+    </a>
+    <div class="mt-auto pt-6">
+      <div class="rounded-xl border border-[var(--line)] bg-[rgba(255,255,255,.02)] p-3 flex items-center gap-2.5 mb-2">
+        <div class="w-8 h-8 rounded-lg bg-[var(--acc-soft)] border border-[rgba(245,66,60,.3)] grid place-items-center text-[var(--acc)] text-[13px] font-bold uppercase shrink-0">{{ (merchant.name or merchant.email)[:1] }}</div>
+        <div class="min-w-0">
+          <div class="text-[12.5px] font-medium truncate">{{ merchant.name or 'Мерчант' }}</div>
+          <div class="text-[11px] text-[var(--mut)] truncate">{{ merchant.email }}</div>
+        </div>
+      </div>
+      <button id="logoutBtn" class="nav-item w-full text-left text-[#F26A5F] hover:text-[#F5423C]">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>
+        Выйти
+      </button>
+    </div>
+  </aside>
+
+  <div class="flex-1 min-w-0">
+    <header class="sticky top-0 z-30 backdrop-blur bg-[rgba(10,9,8,.75)] border-b border-[var(--line)] px-5 lg:px-8 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <a href="/merchant" class="brandmark lg:hidden" title="На дашборд" aria-label="ARES — на дашборд">
+          <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-[#FF4B42] to-[#D81E15] grid place-items-center font-bold text-[13px] text-white">A</div>
+        </a>
+        <a href="/merchant" class="lg:hidden text-[13px] text-[var(--mut)] hover:text-[var(--txt)] transition-colors truncate {% if active == 'dashboard' %}hidden{% endif %}">Дашборд</a>
+        <span class="text-[13px] text-[var(--mut)] truncate hidden lg:inline"><span class="text-[var(--txt)] font-semibold">{{ page_title }}</span> · {{ merchant.name or merchant.email }}</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="badge hidden sm:inline-flex">USD</span>
+        <a href="/merchant/leads" class="btn-ghost text-[12.5px] px-3 py-1.5 lg:hidden">Лиды</a>
+        <a href="/merchant/settings" class="btn-ghost text-[12.5px] px-3 py-1.5 lg:hidden">Движок</a>
+        <button id="pwBtnM" class="icon-btn" title="Сменить пароль">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6" fill="currentColor"/></svg>
+        </button>
+        <button id="logoutBtnM" class="icon-btn lg:hidden" title="Выйти">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="pagein p-5 lg:p-8 max-w-[1280px] mx-auto w-full">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast"><span id="toastMsg"></span><span class="toast-bar" id="toastBar"></span></div>
+<dialog id="pwModal">
+  <h3 class="font-semibold tracking-tight text-lg">Смена пароля</h3>
+  <p class="text-[12.5px] text-[var(--mut)] mt-1">Текущая сессия останется активной.</p>
+  <div class="space-y-3.5 mt-5">
+    <div class="field" id="pwfCurrent">
+      <label class="field-label" for="pwCurrent">Текущий пароль</label>
+      <input id="pwCurrent" type="password" autocomplete="current-password">
+      <span class="err">Введите текущий пароль</span>
+    </div>
+    <div class="field" id="pwfNew">
+      <label class="field-label" for="pwNew">Новый пароль</label>
+      <div class="input-wrap">
+        <input id="pwNew" type="password" autocomplete="new-password" placeholder="минимум 8 символов">
+        <button type="button" class="input-eye" data-target="pwNew" title="Показать/скрыть">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+        </button>
+      </div>
+      <span class="err">Минимум 8 символов</span>
+    </div>
+    <div class="field" id="pwfRepeat">
+      <label class="field-label" for="pwRepeat">Повторите новый пароль</label>
+      <input id="pwRepeat" type="password" autocomplete="new-password">
+      <span class="err">Пароли не совпадают</span>
+    </div>
+  </div>
+  <div class="flex gap-2.5 mt-6">
+    <button id="pwCancel" class="btn-ghost flex-1 py-2.5 text-sm">Отмена</button>
+    <button id="pwSave" class="btn-acc flex-1 py-2.5 text-sm">Сохранить</button>
+  </div>
+</dialog>
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<script>
+function toast(msg){
+  const el = document.getElementById('toast');
+  if(!el){return}
+  document.getElementById('toastMsg').textContent = msg;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  const bar = document.getElementById('toastBar');
+  bar.style.transition = 'none';
+  bar.style.transform = 'scaleX(1)';
+  el.classList.add('show');
+  requestAnimationFrame(() => {
+    bar.style.transition = 'transform 2.9s linear';
+    bar.style.transform = 'scaleX(0)';
+  });
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>el.classList.remove('show'), 3000);
+}
+
+(function navprog(){
+  const prog = document.createElement('div');
+  prog.className = 'navprog';
+  document.body.appendChild(prog);
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (!a || a.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const href = a.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+    let url;
+    try { url = new URL(a.href, location.href); } catch(_) { return; }
+    if (url.origin !== location.origin) return;
+    if (url.pathname + url.search === location.pathname + location.search) return;
+    setTimeout(() => {
+      prog.style.transition = 'none';
+      prog.style.width = '30%';
+      prog.classList.add('on');
+      requestAnimationFrame(() => {
+        prog.style.transition = 'width 1.4s cubic-bezier(.2,.7,.3,1)';
+        prog.style.width = '75%';
+      });
+    }, 150);
+  });
+  window.addEventListener('pageshow', () => {
+    if (!prog.classList.contains('on')) return;
+    prog.style.transition = 'width .25s ease';
+    prog.style.width = '100%';
+    setTimeout(() => {
+      prog.classList.remove('on');
+      prog.style.width = '0';
+      prog.style.transition = 'none';
+    }, 350);
+  });
+})();
+async function logout(){
+  await fetch('/merchant/api/logout', {method:'POST'});
+  location.href = '/merchant/login';
+}
+const lb = document.getElementById('logoutBtn');
+const lbm = document.getElementById('logoutBtnM');
+if(lb) lb.onclick = logout;
+if(lbm) lbm.onclick = logout;
+
+document.querySelectorAll('#pwModal .input-eye').forEach(btn => {
+  btn.onclick = () => {
+    const input = document.getElementById(btn.dataset.target);
+    input.type = input.type === 'password' ? 'text' : 'password';
+  };
+});
+const pwModal = document.getElementById('pwModal');
+const pwOpen = document.getElementById('pwBtnM');
+if (pwOpen) pwOpen.onclick = () => {
+  ['pwCurrent','pwNew','pwRepeat'].forEach(id => document.getElementById(id).value = '');
+  ['pwfCurrent','pwfNew','pwfRepeat'].forEach(id => document.getElementById(id).classList.remove('error'));
+  pwModal.showModal();
+};
+document.getElementById('pwCancel').onclick = () => pwModal.close();
+document.getElementById('pwSave').onclick = async () => {
+  const cur = document.getElementById('pwCurrent').value;
+  const neu = document.getElementById('pwNew').value;
+  const rep = document.getElementById('pwRepeat').value;
+  const ok = cur.trim() && neu.length >= 8 && neu === rep;
+  document.getElementById('pwfCurrent').classList.toggle('error', !cur.trim());
+  document.getElementById('pwfNew').classList.toggle('error', neu.length < 8);
+  document.getElementById('pwfRepeat').classList.toggle('error', neu !== rep);
+  if (!ok) return;
+  const resp = await fetch('/merchant/api/password', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({current: cur, new: neu}),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (resp.ok) {
+    pwModal.close();
+    toast('Пароль изменён');
+  } else {
+    toast(data.detail || 'Не удалось сменить пароль');
+  }
+};
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,212 @@
+{% extends "merchant/base.html" %}
+{% block content %}
+<style>
+  .thead-sticky th{position:sticky;top:0;z-index:5;background:rgba(19,15,13,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .pgn{min-width:32px;height:32px;padding:0 10px;border-radius:10px;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums;transition:.18s}
+  .pgn:hover{color:var(--txt);border-color:var(--line-h);background:rgba(255,255,255,.04)}
+  .pgn.on{color:var(--acc);border-color:rgba(245,66,60,.45);background:var(--acc-soft);cursor:default;font-weight:600}
+  .pgn-dots{color:var(--mut);padding:0 2px;font-size:12px;align-self:center}
+  tr.row-enter{animation:rowin .3s cubic-bezier(.2,.7,.3,1) both}
+  @keyframes rowin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+</style>
+<div class="card">
+  <div class="flex items-center justify-between gap-4 flex-wrap p-5 border-b border-[var(--line)]">
+    <div class="flex items-center gap-3">
+      <h2 class="font-semibold tracking-tight">База лидов</h2>
+      <span class="badge">{{ total }}</span>
+    </div>
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <form method="get" action="/merchant/leads" id="searchForm" class="w-full sm:w-auto order-last sm:order-none">
+        <input type="hidden" name="status" value="{{ status }}">
+        <input type="hidden" name="tag" value="{{ tag }}">
+        <div class="searchbox {% if q %}has-value{% endif %} w-full sm:w-[280px]" id="sb">
+          <svg class="sb-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-3.8-3.8"/></svg>
+          <input name="q" id="q" value="{{ q }}" placeholder="Поиск: имя, UUID, click_id" autocomplete="off">
+          <button type="button" class="sb-clear" id="sbClear" title="Очистить" aria-label="Очистить поиск">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+          <span class="sb-kbd">/</span>
+        </div>
+      </form>
+      <form method="post" action="/merchant/api/leads/import" enctype="multipart/form-data" id="importForm" class="flex items-center gap-2.5">
+        <input type="file" id="csvFile" name="file" accept=".csv,text/csv" class="hidden" required>
+        <label for="csvFile" class="btn-ghost px-3.5 py-2 text-[13px] cursor-pointer flex items-center gap-2" id="csvLabel">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <span id="csvName">Импорт CSV</span>
+        </label>
+        <button type="submit" id="csvSubmit" class="btn-acc px-3.5 py-2 text-[13px] hidden">Загрузить</button>
+      </form>
+      <a href="/merchant/leads/export" class="btn-ghost px-3.5 py-2 text-[13px] flex items-center gap-2">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v12M17 11l-5 5-5-5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        Экспорт
+      </a>
+      <button type="button" onclick="dlTemplate()" class="icon-btn" title="Скачать шаблон CSV">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7Z"/><path d="M14 3v4h4"/><path d="M9.5 13h5M9.5 16h5"/></svg>
+      </button>
+    </div>
+  </div>
+
+  {% if imported is defined and imported is not none %}
+  <div class="mx-5 mt-5 badge badge-ok !py-2 !px-3.5">Импорт завершён: загружено {{ imported }}, пропущено дублей {{ skipped }}</div>
+  {% endif %}
+
+  <div class="flex flex-wrap items-center gap-1.5 px-5 py-3.5 border-b border-[var(--line)]">
+    <span class="lbl mr-1">Статусы</span>
+    <a href="/merchant/leads?tag={{ tag }}&q={{ q }}" class="seg-item {% if not status %}on{% endif %}">Все</a>
+    {% set status_labels = [('new','Новые'),('visited','Визит'),('registered','Регистрация'),('deposited','Депозит'),('rejected','Отказ')] %}
+    {% for s, sname in status_labels %}
+    <a href="/merchant/leads?status={{ s }}&tag={{ tag }}&q={{ q }}" class="seg-item {% if status == s %}on{% endif %}">{{ sname }}</a>
+    {% endfor %}
+  </div>
+
+  {% if tags_all %}
+  <div class="flex flex-wrap items-center gap-1.5 px-5 py-3.5 border-b border-[var(--line)]">
+    <span class="lbl mr-1">Теги</span>
+    <a href="/merchant/leads?status={{ status }}&q={{ q }}" class="seg-item {% if not tag %}on{% endif %}">Все</a>
+    {% for tname, tcount in tags_all %}
+    <a href="/merchant/leads?tag={{ tname | urlencode }}&status={{ status }}&q={{ q }}" class="seg-item {% if tag == tname %}on{% endif %}">{{ tname }} <span class="text-[var(--mut)]">× {{ tcount }}</span></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="overflow-auto max-h-[calc(100vh-330px)] min-h-[260px]">
+    <table class="w-full min-w-[860px]">
+      <thead class="thead-sticky">
+        <tr>
+          <th>UUID</th><th>Дата</th><th>Telegram ID</th><th>Имя</th><th>Тег</th><th>Статус</th><th class="!text-right">Выручка</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lead in leads %}
+        <tr class="row-enter" style="animation-delay: {{ loop.index0 * 22 }}ms">
+          <td class="mono text-[12px] text-[var(--mut)]" title="{{ lead.lead_uuid }}">{{ lead.lead_uuid[:8] }}…</td>
+          <td class="text-[var(--mut)] tabular-nums">{{ lead.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+          <td class="tabular-nums">{{ lead.telegram_id if lead.telegram_id is not none else '—' }}</td>
+          <td>{{ lead.first_name or '—' }}</td>
+          <td>{% if lead.tags %}<span class="badge badge-acc">{{ lead.tags.split(',')[0] }}</span>{% else %}—{% endif %}</td>
+          <td>
+            {% set stmap = {'new': ['Новый',''], 'visited': ['Визит',''], 'registered': ['Регистрация','badge-ok'], 'deposited': ['Депозит','badge-acc'], 'rejected': ['Отказ','badge-red']} %}
+            {% set b = stmap.get(lead.status, [lead.status, '']) %}
+            <span class="badge {{ b[1] }}"><span class="w-1.5 h-1.5 rounded-full {% if b[1] == 'badge-acc' %}bg-[var(--acc)]{% elif b[1] == 'badge-ok' %}bg-[var(--ok)]{% elif b[1] == 'badge-red' %}bg-[#F26A5F]{% else %}bg-[var(--mut)]{% endif %}"></span>{{ b[0] }}</span>
+          </td>
+          <td class="text-right mono text-[12.5px] font-medium">${{ '%.2f' % lead.revenue }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="py-12">
+            <div class="grid place-items-center text-center px-6">
+              <div>
+                <div class="w-11 h-11 rounded-xl bg-[var(--acc-soft)] border border-[rgba(245,66,60,.3)] grid place-items-center text-[var(--acc)] mx-auto">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 2.9-4.5 5.5-4.5S13.7 16 14.5 19"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.3.2 3.9 1.5 4.5 3.9"/></svg>
+                </div>
+                {% if q or status or tag %}
+                <p class="text-[13.5px] mt-3.5">Под фильтры ничего не подошло</p>
+                <p class="text-[12.5px] text-[var(--mut)] mt-1">Сбросьте фильтры или измените запрос.</p>
+                <a href="/merchant/leads" class="btn-ghost px-4 py-2 text-[13px] mt-4 inline-flex">Сбросить фильтры</a>
+                {% else %}
+                <p class="text-[13.5px] mt-3.5">База пуста — начните с первого лида</p>
+                <p class="text-[12.5px] text-[var(--mut)] mt-1 max-w-[420px]">Загрузите CSV (колонки: telegram_id, first_name, tags, status, revenue) — каждому лиду присвоится уникальный UUID. Или направьте постбэки партнёрки в <code class="text-[var(--acc)]">/api/postback</code>.</p>
+                <div class="flex items-center gap-2.5 mt-4 justify-center">
+                  <button onclick="document.getElementById('csvFile').click()" class="btn-acc px-4 py-2 text-[13px] inline-flex">Загрузить CSV</button>
+                  <button onclick="dlTemplate()" class="btn-ghost px-4 py-2 text-[13px] inline-flex">Скачать шаблон</button>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  {% set qurl = '/merchant/leads?status=' ~ (status or '') ~ '&tag=' ~ (tag or '') ~ '&q=' ~ (q or '') %}
+  <div class="flex items-center justify-between gap-3 flex-wrap p-5 border-t border-[var(--line)] text-[13px] text-[var(--mut)]">
+    <span class="whitespace-nowrap">Страница {{ page }} из {{ pages }}{% if total %} · {{ total }} записей{% endif %}</span>
+    <nav class="flex items-center gap-1.5 flex-wrap" aria-label="Постраничная навигация">
+      {% if page > 1 %}
+      <a href="{{ qurl }}&page={{ page - 1 }}" class="pgn" aria-label="Назад"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></a>
+      {% endif %}
+      {% set pwin = [] %}
+      {% for p in range(1, pages + 1) %}
+        {% if p == 1 or p == pages or (p >= page - 1 and p <= page + 1) %}
+          {% set _ = pwin.append(p) %}
+        {% elif pwin[-1] != '…' %}
+          {% set _ = pwin.append('…') %}
+        {% endif %}
+      {% endfor %}
+      {% for p in pwin %}
+        {% if p == '…' %}<span class="pgn-dots select-none">···</span>
+        {% elif p == page %}<span class="pgn on" aria-current="page">{{ p }}</span>
+        {% else %}<a href="{{ qurl }}&page={{ p }}" class="pgn">{{ p }}</a>{% endif %}
+      {% endfor %}
+      {% if page < pages %}
+      <a href="{{ qurl }}&page={{ page + 1 }}" class="pgn" aria-label="Вперёд"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></a>
+      {% endif %}
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const fileInput = document.getElementById('csvFile');
+const csvSubmit = document.getElementById('csvSubmit');
+const csvName = document.getElementById('csvName');
+
+const sb = document.getElementById('sb');
+const qInput = document.getElementById('q');
+if (qInput) {
+  const form = document.getElementById('searchForm');
+  const syncClear = () => sb.classList.toggle('has-value', !!qInput.value.trim());
+  syncClear();
+  qInput.dataset.was = qInput.value.trim();
+  document.getElementById('sbClear').onclick = () => {
+    qInput.value = '';
+    syncClear();
+    if (qInput.dataset.was) form.submit();
+  };
+  let deb;
+  qInput.addEventListener('input', () => {
+    syncClear();
+    clearTimeout(deb);
+    deb = setTimeout(() => {
+      if (qInput.value.trim() !== qInput.dataset.was) form.submit();
+    }, 520);
+  });
+  qInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(deb); form.submit(); } });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const t = document.activeElement;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      e.preventDefault();
+      qInput.focus();
+      qInput.select();
+    }
+  });
+}
+
+function dlTemplate(){
+  const csv = 'telegram_id,first_name,tags,status,revenue\n123456789,Иван,vip,new,0\n987654321,Мария,deposit_hesitant,registered,0\n555000111,Олег,,visited,0';
+  const blob = new Blob(['\uFEFF' + csv], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ares_leads_template.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+  toast('Шаблон скачан — заполните и загрузите');
+}
+fileInput.onchange = () => {
+  if (fileInput.files.length) {
+    csvName.textContent = fileInput.files[0].name;
+    csvSubmit.classList.remove('hidden');
+  } else {
+    csvName.textContent = 'Импорт CSV';
+    csvSubmit.classList.add('hidden');
+  }
+};
+</script>
+{% endblock %}
