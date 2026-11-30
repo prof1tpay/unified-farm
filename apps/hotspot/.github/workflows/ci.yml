@@ -1,0 +1,27 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: pfo, POSTGRES_PASSWORD: pfo, POSTGRES_DB: pfo_test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://pfo:pfo@127.0.0.1:5432/pfo_test
+      # pg_dump/pg_restore из образа postgres:16 (как сервер) — см. scripts/ci/pgbin
+      PG_BIN: ${{ github.workspace }}/scripts/ci/pgbin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # age — проверка, что внешнюю копию бэкапа расшифровывает обычный age CLI (M8)
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+      - run: pnpm --filter @pfo/shared build
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build

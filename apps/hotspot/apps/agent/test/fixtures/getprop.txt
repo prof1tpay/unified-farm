@@ -1,0 +1,4 @@
+[ro.build.version.release]: [14]
+[ro.build.version.sdk]: [34]
+[ro.product.manufacturer]: [Google]
+[ro.product.model]: [sdk_gphone64_arm64]

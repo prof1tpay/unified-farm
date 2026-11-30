@@ -1,0 +1,7 @@
+IsStatusOverride: false
+Thermal Status: 0
+HAL Ready: false
+HAL connection:
+	No connection
+Current temperatures from HAL:
+Current cooling devices from HAL:

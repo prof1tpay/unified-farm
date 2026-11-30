@@ -1,0 +1,34 @@
+{
+  "name": "@pfo/api",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "migrate": "tsx src/migrate-cli.ts",
+    "create-owner": "tsx src/create-owner-cli.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.4",
+    "@fastify/websocket": "11.3.6",
+    "@node-rs/argon2": "2.0.2",
+    "@pfo/shared": "workspace:*",
+    "age-encryption": "0.3.1",
+    "fastify": "5.12.7",
+    "grammy": "1.46.0",
+    "libsodium-wrappers": "0.8.4",
+    "otplib": "12.0.1",
+    "pg": "8.13.1",
+    "ws": "8.22.1",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@types/libsodium-wrappers": "0.8.2",
+    "@types/pg": "8.11.10",
+    "@types/ws": "8.18.2"
+  }
+}

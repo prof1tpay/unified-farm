@@ -1,0 +1,9 @@
+NetworkProviders for:
+  ...
+Active default network: 101
+Current network preference: 
+Idle timers:
+
+Current Networks:
+  NetworkAgentInfo{network{100}  handle{429513165069}  ni{MOBILE[LTE] CONNECTED extra: internet}  Score(60 ; Policies : IS_UNMETERED)  created=2026-11-03T10:00:00Z nc{[ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&VALIDATED LinkUpBandwidth>=15000Kbps]}  factorySerialNumber=1}
+  NetworkAgentInfo{network{101}  handle{433808132365}  ni{WIFI CONNECTED extra: }  Score(60 ; Policies : IS_VALIDATED)  created=2026-11-03T10:00:02Z nc{[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&VALIDATED LinkUpBandwidth>=1048576Kbps]}  factorySerialNumber=3}

@@ -1,0 +1,5 @@
+--------- beginning of crash
+11-03 21:02:11.123  4321  4321 E AndroidRuntime: FATAL EXCEPTION: main
+11-03 21:02:11.123  4321  4321 E AndroidRuntime: Process: com.example.app, PID: 4321
+11-03 21:02:11.123  4321  4321 E AndroidRuntime: java.lang.IllegalStateException: test crash
+11-03 21:02:11.123  4321  4321 E AndroidRuntime: 	at com.example.app.MainActivity.onResume(MainActivity.kt:42)

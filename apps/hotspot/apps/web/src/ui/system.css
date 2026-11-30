@@ -1,0 +1,45 @@
+/*
+ * Примитивы дизайн-системы (общие для продукта и лаборатории). Только токены.
+ * Материал панели: графит + верхний «отблеск» (--sheen) + металлическая кромка в 1 px (--metal-edge через mask).
+ */
+.eyebrow {
+  display: block; font: 600 var(--fs-xs)/1.2 var(--font); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; color: var(--muted); margin: 0 0 var(--sp-2);
+}
+.display {
+  font-family: var(--font-display); font-weight: 500; font-size: var(--fs-3xl); line-height: 1.02; letter-spacing: -0.01em;
+  margin: 0 0 var(--sp-3); color: var(--accent); font-variant-numeric: lining-nums;
+}
+.display-s { font-family: var(--font-display); font-weight: 500; font-size: var(--fs-xl); line-height: 1.1; margin: 0 0 var(--sp-3); color: var(--accent); }
+.lead { font-size: var(--fs-lg); color: var(--muted); max-width: 64ch; margin: 0 0 var(--sp-4); }
+.mono, code, kbd { font-family: var(--font-mono); font-size: 0.92em; }
+.num { font-family: var(--font-display); font-weight: 500; font-size: var(--fs-3xl); line-height: 1; color: var(--accent); font-variant-numeric: lining-nums tabular-nums; }
+.num.warn { color: var(--warn); } .num.error { color: var(--error); } .num.ok { color: var(--ok); }
+
+.panel {
+  position: relative; background: var(--sheen), var(--surface); border-radius: var(--r-lg); padding: var(--sp-5);
+  box-shadow: var(--shadow-1); isolation: isolate;
+}
+.panel::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: var(--metal-edge);
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  pointer-events: none; z-index: -1;
+}
+
+.btn {
+  font: 600 var(--fs-sm)/1 var(--font); letter-spacing: 0.02em; padding: 10px 16px; border-radius: var(--r-md); cursor: pointer;
+  color: var(--text); background: var(--surface-2); border: 1px solid var(--hairline-strong);
+  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease), box-shadow var(--dur-2) var(--ease);
+}
+.btn:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface-hover); }
+.btn:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+.btn.primary { background: linear-gradient(180deg, var(--primary-hover), var(--primary)); color: var(--on-primary); border-color: transparent; box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px var(--glow-primary); }
+.btn.primary:hover:not(:disabled) { box-shadow: 0 0 0 1px var(--hairline-strong), 0 10px 32px var(--glow-primary); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn.danger { color: var(--error); border-color: color-mix(in srgb, var(--error) 55%, transparent); background: transparent; }
+
+/* Кинематографичный вход текста: строка поднимается из-под маски, с задержкой --d */
+.reveal { animation: sys-reveal 1100ms var(--ease-out-expo) both; animation-delay: var(--d, 0ms); }
+@keyframes sys-reveal { from { opacity: 0; transform: translateY(0.6em); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+/* Каскад входа блоков страницы: каждый следующий — на 60 мс позже (индекс --i) */
+.rise { animation: sys-rise 760ms var(--ease-out-expo) both; animation-delay: calc(var(--i, 0) * 60ms + 80ms); }
+@keyframes sys-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }

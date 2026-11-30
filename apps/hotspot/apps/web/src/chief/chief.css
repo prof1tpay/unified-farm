@@ -1,0 +1,78 @@
+/*
+ * Зал Шефа. Только токены. Линии — hairline белого света; их яркость и скорость задаёт состояние (--lines, --ls).
+ * Хореография входа: арки рисуются от дальней к ближней → пол → орбиты → ядро проявляется → узлы → подписи.
+ */
+.chamber {
+  --px: 0; --py: 0;
+  position: relative; width: 100%; aspect-ratio: 1200 / 760; max-height: 80vh; margin-inline: auto;
+  background:
+    radial-gradient(60% 55% at 50% 50%, color-mix(in srgb, var(--chamber-glow) 9%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--bg-sunken), var(--bg) 60%, var(--bg-sunken));
+  border-radius: var(--r-xl); overflow: hidden; isolation: isolate;
+}
+.chamber-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.chamber .layer { transition: transform 900ms var(--ease); }
+.chamber .layer.far { transform: translate(calc(var(--px) * -6px), calc(var(--py) * -4px)); }
+.chamber .layer.mid { transform: translate(calc(var(--px) * 4px), calc(var(--py) * 3px)); }
+.chamber .layer.near { transform: translate(calc(var(--px) * 10px), calc(var(--py) * 7px)); }
+
+.chamber .arch, .chamber .floor {
+  fill: none; stroke: var(--light); stroke-width: 1; vector-effect: non-scaling-stroke;
+  opacity: calc(0.1 + var(--lines) * 0.14);
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: ch-draw 2200ms var(--ease-out-expo) forwards; animation-delay: calc(var(--i, 0) * 140ms);
+}
+.chamber .arch-comet {
+  fill: none; stroke: var(--light); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linecap: round;
+  stroke-dasharray: 26 974; stroke-dashoffset: 1000; opacity: calc(var(--lines) * 0.85);
+  animation: ch-comet calc(14s / var(--ls)) linear infinite; animation-delay: calc(var(--i, 0) * -2.3s + 1.8s);
+}
+.chamber .axis { stroke-width: 1.4; vector-effect: non-scaling-stroke; opacity: calc(0.25 + var(--lines) * 0.6); animation: ch-fade 1600ms var(--ease) 900ms both; }
+.chamber .orbit { fill: none; stroke: var(--light); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: calc(0.07 + var(--lines) * 0.1); animation: ch-fade 1400ms var(--ease) 1100ms both; }
+.chamber .orbit.dashed { stroke-dasharray: 1 7; transform-origin: 600px 380px; animation: ch-fade 1400ms var(--ease) 1200ms both, ch-spin calc(120s / var(--ls)) linear infinite; }
+.chamber .orbit.tilt { opacity: calc(0.03 + var(--lines) * 0.07); }
+
+.chamber .link-line { fill: none; stroke: var(--light); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: calc(0.14 + var(--lines) * 0.22); stroke-dasharray: 1; stroke-dashoffset: 1; animation: ch-draw 1400ms var(--ease-out-expo) 1500ms forwards; transition: opacity var(--dur-2) var(--ease); }
+.chamber .link-comet { fill: none; stroke: var(--light); stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-dasharray: 14 986; stroke-dashoffset: 1000; opacity: calc(var(--lines) * 0.5); animation: ch-comet calc(9s / var(--ls)) linear infinite 2.6s; }
+.chamber .link.hot .link-line { opacity: 0.85; }
+.chamber .spark { fill: var(--light); filter: drop-shadow(0 0 6px var(--light)) drop-shadow(0 0 14px var(--chamber-glow)); }
+
+.chamber .node { cursor: pointer; opacity: 0; animation: ch-node 900ms var(--ease-out-expo) forwards; animation-delay: calc(1700ms + var(--i, 0) * 110ms); }
+.chamber .node-halo { fill: var(--bg); stroke: var(--hairline-strong); stroke-width: 1; vector-effect: non-scaling-stroke; transition: stroke var(--dur-2) var(--ease), r var(--dur-2) var(--ease); }
+.chamber .node-mark { fill: var(--light); opacity: 0.92; }
+.chamber .node.tone-warn .node-mark { fill: var(--warn); }
+.chamber .node.tone-error .node-mark { fill: var(--error); }
+.chamber .node.tone-muted .node-mark { fill: var(--muted); opacity: 0.6; }
+.chamber .node.hot .node-halo, .chamber .node:focus-visible .node-halo { stroke: var(--light); }
+.chamber .node-label { fill: var(--text); font: 600 15px/1 var(--font); letter-spacing: 0.01em; }
+.chamber .node-detail { fill: var(--muted); font: 500 12.5px/1 var(--font); letter-spacing: 0.02em; }
+.chamber .phone { stroke: var(--bg); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.chamber .phone.tone-ok { fill: var(--ok); } .chamber .phone.tone-warn { fill: var(--warn); }
+.chamber .phone.tone-error { fill: var(--error); } .chamber .phone.tone-muted { fill: var(--muted); }
+
+.chamber-core { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; animation: ch-core 2000ms var(--ease-out-expo) 700ms both; z-index: 1; }
+.chamber-core .core { transition: transform 900ms var(--ease); transform: translate(calc(var(--px) * 3px), calc(var(--py) * 2px)); }
+.core-reflection {
+  position: absolute; left: 50%; top: 100%; width: 70%; height: 22%; transform: translate(-50%, -30%);
+  background: radial-gradient(50% 50% at 50% 0%, color-mix(in srgb, var(--chamber-glow) 30%, transparent), transparent 70%);
+  filter: blur(6px); opacity: 0.6; pointer-events: none;
+}
+.chamber.state-critical { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--error) 45%, transparent), inset 0 0 120px color-mix(in srgb, var(--error) 14%, transparent); }
+.chamber.state-warning { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 30%, transparent); }
+.chamber.state-off .chamber-svg { filter: grayscale(1); opacity: 0.6; }
+
+@keyframes ch-draw { to { stroke-dashoffset: 0; } }
+@keyframes ch-comet { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+@keyframes ch-fade { from { opacity: 0; } }
+@keyframes ch-spin { to { transform: rotate(360deg); } }
+@keyframes ch-node { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes ch-core { from { opacity: 0; filter: blur(18px) brightness(2.2); transform: translate(-50%, -50%) scale(0.82); } to { opacity: 1; filter: none; transform: translate(-50%, -50%); } }
+
+.core { position: relative; display: inline-grid; place-items: center; }
+.core canvas { display: block; filter: drop-shadow(0 0 28px color-mix(in srgb, var(--chamber-glow) 28%, transparent)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .chamber .arch, .chamber .floor, .chamber .link-line { stroke-dashoffset: 0; animation: none; }
+  .chamber .arch-comet, .chamber .link-comet { display: none; }
+  .chamber .node, .chamber-core { animation: none; opacity: 1; }
+}

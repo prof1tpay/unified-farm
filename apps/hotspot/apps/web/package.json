@@ -1,0 +1,26 @@
+{
+  "name": "@pfo/web",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dev": "vite",
+    "start": "vite preview --host 127.0.0.1 --port 7301"
+  },
+  "dependencies": {
+    "@fontsource-variable/cormorant": "5.2.5",
+    "@fontsource-variable/inter-tight": "5.2.5",
+    "@fontsource-variable/jetbrains-mono": "5.2.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "vite": "5.4.11"
+  }
+}

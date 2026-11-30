@@ -1,0 +1,6 @@
+#!/bin/sh
+# CI: pg_dump/pg_restore ровно той версии, что и сервер, — из того же образа postgres:16, без пакетов раннера
+# (у раннера своя версия клиента, и её дамп может не восстановиться в 16). Файлы пишутся в /tmp хоста от имени раннера.
+exec docker run --rm --network host --user "$(id -u):$(id -g)" -v /tmp:/tmp \
+  -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGCONNECT_TIMEOUT \
+  postgres:16 "$(basename "$0")" "$@"

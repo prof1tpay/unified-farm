@@ -1,0 +1,19 @@
+@import "../ui/system.css";
+.lab { min-height: 100vh; background: var(--bg); padding: var(--sp-6); display: grid; gap: var(--sp-8); }
+.lab-hero { position: relative; }
+.lab-hero .chamber { max-height: 86vh; }
+.lab-hero-text { position: absolute; left: 6%; bottom: 9%; z-index: 2; max-width: 520px; }
+.lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6); }
+.lab-stage { display: grid; place-items: center; min-height: 360px; margin: var(--sp-3) 0; border-radius: var(--r-lg); background: radial-gradient(60% 60% at 50% 50%, color-mix(in srgb, var(--chamber-glow) 10%, transparent), transparent 70%), var(--bg-sunken); }
+.lab-stage .chamber { border-radius: var(--r-lg); }
+.lab-stage.arch-only, .lab-stage.wide { display: block; min-height: 0; }
+.lab-point { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: var(--light); transform: translate(-50%, -50%); box-shadow: 0 0 24px 8px color-mix(in srgb, var(--chamber-glow) 60%, transparent), 0 0 80px 30px color-mix(in srgb, var(--chamber-glow) 25%, transparent); }
+.lab-states { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--sp-3) 0; }
+.lab-states button { font: 500 12px/1 var(--font-mono); padding: 7px 10px; border-radius: var(--r-full); border: 1px solid var(--hairline-strong); background: transparent; color: var(--muted); cursor: pointer; }
+.lab-states button.on { color: var(--on-primary); background: var(--primary); }
+.lab-full { display: grid; gap: var(--sp-3); }
+.stat-row { display: flex; gap: var(--sp-8); margin-bottom: var(--sp-5); }
+.stat-row > div { display: grid; gap: var(--sp-2); }
+.row { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.small { font-size: var(--fs-sm); } .muted { color: var(--muted); }
+@media (max-width: 900px) { .lab-grid { grid-template-columns: 1fr; } .lab-hero-text { position: static; padding: var(--sp-4); } }
